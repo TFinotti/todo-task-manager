@@ -1,0 +1,22 @@
+# .NET
+bin/
+obj/
+*.user
+
+# SQLite database (created on first run)
+*.db
+*.db-shm
+*.db-wal
+
+# Node
+node_modules/
+dist/
+
+# Editors
+.vs/
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
