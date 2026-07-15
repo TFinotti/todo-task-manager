@@ -1,6 +1,9 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using System.Net;
 using System.Net.Http.Json;
 using TodoApi.Contracts;
+using TodoApi.Data;
 
 namespace TodoApi.Tests;
 
@@ -70,6 +73,24 @@ public class OwnershipTests : IClassFixture<TodoApiFactory>
         var aliceItems = await alice.GetFromJsonAsync<List<TodoItemResponse>>("/api/tasks", ApiClientExtensions.JsonOptions);
 
         Assert.All(aliceItems!, item => Assert.Equal("Alice's task", item.Title));
+    }
+
+    [Fact]
+    public async Task Requests_WithTokenForDeletedUser_ReturnUnauthorized()
+    {
+        var client = await _factory.RegisterUserAsync("deleted-user@test.com");
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var dbContext = scope.ServiceProvider.GetRequiredService<TodoDbContext>();
+            await dbContext.Users
+                .Where(u => u.Email == "deleted-user@test.com")
+                .ExecuteDeleteAsync();
+        }
+
+        var response = await client.GetAsync("/api/tasks");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Theory]

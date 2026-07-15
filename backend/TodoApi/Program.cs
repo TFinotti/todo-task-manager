@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using System.Security.Claims;
 using System.Text;
 using System.Text.Json.Serialization;
 using TodoApi.Data;
@@ -34,6 +35,25 @@ builder.Services
             IssuerSigningKey = new SymmetricSecurityKey(
                 Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"]
                     ?? throw new InvalidOperationException("Jwt:Key is not configured"))),
+        };
+
+        options.Events = new JwtBearerEvents
+        {
+            // A signed token is not enough: the account behind it must still
+            // exist, otherwise a token issued before a deletion (or against a
+            // recreated database) would keep working.
+            OnTokenValidated = async context =>
+            {
+                var subject = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+                var dbContext = context.HttpContext.RequestServices
+                    .GetRequiredService<TodoDbContext>();
+
+                if (!Guid.TryParse(subject, out var userId)
+                    || !await dbContext.Users.AnyAsync(u => u.Id == userId))
+                {
+                    context.Fail("The account for this token no longer exists.");
+                }
+            },
         };
     });
 
