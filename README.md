@@ -24,7 +24,7 @@ frontend/           React 19 + TypeScript (Vite)
 
 ```bash
 cd backend/TodoApi
-dotnet run --launch-profile http
+dotnet run
 ```
 
 The API listens on `http://localhost:5064`. On first run it creates `todo.db` (SQLite) next to the project and applies the EF Core migrations automatically — no separate database setup.
